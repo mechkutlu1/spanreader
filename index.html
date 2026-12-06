@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SpanReader">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>SpanReader – speed reading &amp; eye span trainer</title>
+<style>
+:root{--bg:#14161c;--panel:#1c1f27;--panel2:#272b36;--fg:#e9e6df;--muted:#9aa0ac;--acc:#f2a33a;--acc2:#4fb3a9;--band:rgba(242,163,58,.14);--bandline:rgba(242,163,58,.55);--danger:#e5534b;--ok:#4caf7a;--radius:14px}
+body[data-theme=sepia]{--bg:#f3ead8;--panel:#ebe0c9;--panel2:#dccdae;--fg:#3b2f22;--muted:#7b6a55;--acc:#b5651d;--acc2:#2f7f78;--band:rgba(181,101,29,.13);--bandline:rgba(181,101,29,.55)}
+body[data-theme=light]{--bg:#fbfbfa;--panel:#f0f0f2;--panel2:#dfe0e5;--fg:#1d1f24;--muted:#666b75;--acc:#d9731a;--acc2:#1f8a80;--band:rgba(217,115,26,.11);--bandline:rgba(217,115,26,.5)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:var(--panel2);border-radius:10px;padding:10px 14px;min-height:44px;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button.primary{background:var(--acc);color:#1a1205;font-weight:650}
+button.ghost{background:transparent;border:1px solid var(--panel2)}
+button.small{min-height:36px;padding:6px 10px;font-size:14px}
+select,input[type=text],input[type=url],textarea{background:var(--panel2);border:1px solid transparent;border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{width:100%;min-height:160px;resize:vertical}
+input[type=range]{accent-color:var(--acc);width:100%}
+input[type=checkbox]{accent-color:var(--acc);width:20px;height:20px;vertical-align:middle}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--panel2);flex-wrap:wrap}
+.brand{font-weight:750;font-size:18px;letter-spacing:.2px;white-space:nowrap}
+.brand b{color:var(--acc)}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{background:transparent;color:var(--muted);font-weight:600}
+nav button.active{background:var(--panel2);color:var(--fg)}
+main{flex:1;min-height:0;position:relative}
+section.tab{position:absolute;inset:0;display:none;flex-direction:column}
+section.tab.active{display:flex}
+.scroll{overflow:auto;-webkit-overflow-scrolling:touch}
+.pad{padding:16px;max-width:980px;margin:0 auto;width:100%}
+.card{background:var(--panel);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:17px}
+.muted{color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.lbl{font-size:13px;color:var(--muted);display:block;margin:10px 0 4px}
+
+/* ---------- Read tab ---------- */
+.toolbar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--panel2);flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--panel2);border-radius:10px;padding:3px}
+.seg button{background:transparent;min-height:38px;padding:6px 12px;color:var(--muted);font-weight:600}
+.seg button.on{background:var(--bg);color:var(--fg)}
+.stepper{display:inline-flex;align-items:center;background:var(--panel2);border-radius:10px}
+.stepper button{background:transparent;min-width:42px;font-size:20px;padding:4px 8px}
+.stepper .val{min-width:74px;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1}
+.stepper .val small{display:block;font-size:11px;color:var(--muted)}
+#playBtn{min-width:96px}
+.spacer{flex:1}
+#readerWrap{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;position:relative}
+#reader{position:relative;isolation:isolate;z-index:0;margin:0 auto;padding:28px 28px 60vh;max-width:var(--measure,38em);font-size:var(--fs,22px);line-height:1.7;font-family:var(--ff,Georgia,"Times New Roman",serif)}
+#reader p{margin:0 0 .9em}
+#reader .w{transition:opacity .18s}
+#reader.pacing.dim .w{opacity:.22}
+#reader.pacing.dim .w.on{opacity:1}
+#band{position:absolute;left:12px;right:12px;background:var(--band);border-left:4px solid var(--bandline);border-radius:8px;pointer-events:none;transition:top .16s ease,height .16s ease;z-index:-1}
+#sweep{position:absolute;top:0;bottom:0;width:3px;background:var(--acc);opacity:.75;border-radius:3px;left:0}
+#rsvpStage{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;padding:20px}
+#rsvpBox{width:min(92vw,900px);min-height:30vh;display:flex;align-items:center;justify-content:center;position:relative;border-top:2px solid var(--panel2);border-bottom:2px solid var(--panel2)}
+#rsvpBox::before,#rsvpBox::after{content:"";position:absolute;left:50%;width:2px;height:16px;background:var(--acc);opacity:.7}
+#rsvpBox::before{top:0}#rsvpBox::after{bottom:0}
+#rsvpText{font-size:calc(var(--fs,22px)*1.8);font-family:var(--ff,Georgia,serif);text-align:center;line-height:1.3;padding:10px 16px}
+.orp{display:grid;grid-template-columns:1fr auto 1fr;width:100%}
+.orp .l{text-align:right}.orp .p{color:var(--acc)}.orp .r{text-align:left}
+#rsvpCtx{margin-top:18px;max-width:900px;color:var(--muted);font-size:15px;text-align:center;min-height:2.6em}
+.statusbar{display:flex;align-items:center;gap:12px;padding:8px 14px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--panel2);font-size:14px;color:var(--muted);flex-wrap:wrap}
+.pbar{flex:1;min-width:120px;height:8px;background:var(--panel2);border-radius:8px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--acc2);transition:width .3s}
+#optsPanel{position:absolute;right:12px;top:64px;z-index:20;width:min(360px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--panel2);border-radius:var(--radius);padding:14px;box-shadow:0 14px 40px rgba(0,0,0,.35);max-height:75vh;overflow:auto}
+#optsPanel label.chk{display:flex;gap:10px;align-items:center;margin:10px 0}
+.themes button{flex:1}
+
+/* ---------- Texts tab ---------- */
+.lib-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--panel2)}
+.lib-item:last-child{border-bottom:0}
+.lib-item .t{flex:1;min-width:0}
+.lib-item .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-item.current b{color:var(--acc)}
+.mini{height:5px;background:var(--panel2);border-radius:4px;margin-top:6px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--acc2)}
+
+/* ---------- Gym ---------- */
+.ex-card h3{display:flex;align-items:center;gap:8px}
+.ex-card .ico{font-size:22px}
+#gymStage{position:absolute;inset:0;background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none}
+#gymCanvas{position:absolute;inset:0;width:100%;height:100%}
+#gymStage.flash-ok{box-shadow:inset 0 0 0 6px var(--ok)}
+#gymStage.flash-bad{box-shadow:inset 0 0 0 6px var(--danger)}
+#gymHud{position:absolute;left:12px;top:10px;z-index:5;background:var(--panel);padding:6px 12px;border-radius:10px;font-variant-numeric:tabular-nums;font-size:15px}
+#gymStopBtn{position:absolute;right:12px;top:8px;z-index:6}
+#gymHint{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));text-align:center;color:var(--muted);font-size:15px;pointer-events:none;z-index:4}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:8;background:color-mix(in srgb,var(--bg) 82%,transparent)}
+.overlay .box{background:var(--panel);border-radius:var(--radius);padding:22px;max-width:520px;width:calc(100% - 32px);text-align:center}
+.count{font-size:72px;font-weight:800;color:var(--acc)}
+#periLayer{position:absolute;inset:0;z-index:3}
+#periLayer .pi{position:absolute;top:42%;transform:translate(-50%,-50%);font-size:34px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px}
+#periChoices{position:absolute;left:50%;top:62%;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(560px,92vw)}
+#periChoices button{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;min-height:58px}
+#schulteLayer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3}
+#schulteGrid{display:grid;gap:6px;position:relative}
+#schulteGrid button{font-size:clamp(18px,4vw,34px);font-weight:700;background:var(--panel);padding:0;min-height:0;border-radius:8px}
+#schulteGrid button.found{opacity:.28}
+#schulteGrid button.bad{background:var(--danger)}
+#schulteDot{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--acc);pointer-events:none;z-index:2}
+
+/* ---------- Progress ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--panel);border-radius:var(--radius);padding:14px}
+.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:13px}
+.card .stat{background:var(--bg)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--panel2);white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+.tablewrap{overflow-x:auto}
+svg text{fill:var(--muted);font-size:11px}
+
+/* ---------- Quiz dialog ---------- */
+dialog{border:0;border-radius:var(--radius);background:var(--panel);color:var(--fg);padding:0;width:min(760px,calc(100vw - 24px));max-height:90vh}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dlg{padding:20px;overflow:auto;max-height:90vh}
+.q{background:var(--bg);border-radius:12px;padding:14px;margin:12px 0}
+.q p{margin:0 0 10px;font-family:Georgia,serif;font-size:18px;line-height:1.5}
+.q .blank{display:inline-block;min-width:80px;border-bottom:2px solid var(--acc);text-align:center;color:var(--acc)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts button.sel{outline:2px solid var(--acc)}
+.opts button.right{background:var(--ok);color:#06150c}
+.opts button.wrong{background:var(--danger);color:#fff}
+.result{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.result div{background:var(--bg);border-radius:12px;padding:12px;text-align:center}
+.result b{display:block;font-size:28px}
+#toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:100;max-width:90vw;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.show{opacity:1}
+@media (max-width:700px){.brand span{display:none}.stepper .val{min-width:62px}#reader{padding:20px 16px 60vh}}
+</style>
+</head>
+<body data-theme="dark">
+<header>
+  <div class="brand">⟿ Span<b>Reader</b> <span class="muted" style="font-weight:400;font-size:13px">speed &amp; span trainer</span></div>
+  <nav>
+    <button data-tab="read" class="active">📖 Read</button>
+    <button data-tab="gym">👁 Eye Gym</button>
+    <button data-tab="texts">📚 Texts</button>
+    <button data-tab="progress">📈 Progress</button>
+    <button id="helpBtn" title="How to train">?</button>
+  </nav>
+</header>
+
+<main>
+<!-- ================= READ ================= -->
+<section class="tab active" id="tab-read">
+  <div class="toolbar">
+    <div class="seg" id="modeSeg">
+      <button data-mode="pacer" title="Highlight moves over 1–5 lines at a time">Pacer</button>
+      <button data-mode="rsvp" title="Words flash in one spot, 1–5 words at a time">Flash</button>
+    </div>
+    <div class="stepper"><button id="wpmDown" aria-label="slower">−</button><div class="val"><span id="wpmVal">250</span><small>words/min</small></div><button id="wpmUp" aria-label="faster">+</button></div>
+    <div class="stepper" id="spanStep"><button id="spanDown" aria-label="narrower">−</button><div class="val"><span id="spanVal">1</span><small id="spanLbl">lines</small></div><button id="spanUp" aria-label="wider">+</button></div>
+    <span class="spacer"></span>
+    <button id="restartBtn" class="ghost" title="Back to start">⏮</button>
+    <button id="playBtn" class="primary">▶ Start</button>
+    <button id="finishBtn" class="ghost" title="Stop and take the comprehension check">✓ Quiz</button>
+    <button id="optsBtn" class="ghost" title="Display options">Aa</button>
+    <button id="fsBtn" class="ghost" title="Full screen">⛶</button>
+  </div>
+  <div id="optsPanel" hidden>
+    <b>Display</b>
+    <span class="lbl">Text size <span id="fsLbl"></span></span>
+    <input type="range" id="optFs" min="16" max="40" step="1">
+    <span class="lbl">Column width (narrow columns make multi-line reading easier) <span id="mLbl"></span></span>
+    <input type="range" id="optMeasure" min="16" max="60" step="1">
+    <span class="lbl">Font</span>
+    <select id="optFont" style="width:100%">
+      <option value="serif">Serif (Georgia)</option>
+      <option value="sans">Sans-serif</option>
+      <option value="mono">Monospace</option>
+    </select>
+    <span class="lbl">Theme</span>
+    <div class="row themes"><button data-theme="dark" class="small">Dark</button><button data-theme="sepia" class="small">Sepia</button><button data-theme="light" class="small">Light</button></div>
+    <hr style="border:0;border-top:1px solid var(--panel2);margin:14px 0 4px">
+    <b>Training</b>
+    <label class="chk"><input type="checkbox" id="optSweep"> Sweep guide moves across the band</label>
+    <label class="chk"><input type="checkbox" id="optDim"> Dim text outside the band</label>
+    <label class="chk"><input type="checkbox" id="optAuto"> Auto-progress (speed &amp; span grow when quiz ≥ 80%)</label>
+    <label class="chk"><input type="checkbox" id="optQuiz"> Comprehension check after each session</label>
+    <p class="muted" style="font-size:13px;margin:8px 0 0">Tip: while paused, tap any word to start from there.</p>
+  </div>
+  <div id="readerWrap"><div id="reader"><div id="band"><div id="sweep"></div></div></div></div>
+  <div id="rsvpStage" hidden><div id="rsvpBox"><div id="rsvpText"></div></div><div id="rsvpCtx"></div></div>
+  <div class="statusbar">
+    <span id="docTitle" style="max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)"></span>
+    <div class="pbar"><i id="pfill"></i></div>
+    <span id="posInfo"></span>
+  </div>
+</section>
+
+<!-- ================= EYE GYM ================= -->
+<section class="tab" id="tab-gym">
+  <div id="gymMenu" class="scroll" style="flex:1">
+    <div class="pad">
+      <p class="muted" style="margin-top:0">Hold the tablet at a comfortable reading distance (about 40 cm) and <b>keep your head still: only your eyes move</b>. Two or three exercises (3–5 min) make a good warm-up before reading. Stop if your eyes feel strained.</p>
+      <div class="grid2">
+        <div class="card ex-card">
+          <h3><span class="ico">〰️</span> Shape tracking</h3>
+          <p class="muted">Follow the moving shape smoothly with your eyes. Tap anywhere when it turns into a <b>★ star</b>.</p>
+          <span class="lbl">Path</span>
+          <select id="purPath" style="width:100%">
+            <option value="h">Horizontal ↔</option><option value="v">Vertical ↕</option>
+            <option value="d1">Diagonal ⤡</option><option value="d2">Diagonal ⤢</option>
+            <option value="circle">Circle ○</option><option value="inf">Infinity ∞</option>
+            <option value="z">Reading lines (Z-sweep)</option><option value="liss">Wandering (Lissajous)</option>
+            <option value="mix">Mix (changes every 15 s)</option>
+          </select>
+          <span class="lbl">Speed <span id="purSpeedL"></span></span><input type="range" id="purSpeed" min="1" max="10" value="4">
+          <span class="lbl">Range (how far the eyes travel) <span id="purRangeL"></span></span><input type="range" id="purRange" min="30" max="100" value="80">
+          <label class="row" style="margin:10px 0"><input type="checkbox" id="purExpand" checked> Widen the range gradually during the exercise</label>
+          <div class="row"><select id="purDur"><option value="30">30 s</option><option value="60" selected>60 s</option><option value="90">90 s</option><option value="120">2 min</option></select><button class="primary" data-start="pursuit">Start</button></div>
+        </div>
+        <div class="card ex-card">
+          <h3><span class="ico">⇄</span> Saccade jumps</h3>
+          <p class="muted">Jump your eyes to each new target as soon as it appears. Tap when the target shows a <b>number</b> instead of a letter.</p>
+          <span class="lbl">Pattern</span>
+          <select id="sacPat" style="width:100%">
+            <option value="reading">Reading lines (left → right, return)</option><option value="h">Left ↔ right</option><option value="v">Up ↕ down</option><option value="diag">Corners</option><option value="random">Random</option>
+          </select>
+          <span class="lbl">Interval <span id="sacIntL"></span></span><input type="range" id="sacInt" min="300" max="1500" step="50" value="900">
+          <span class="lbl">Range <span id="sacRangeL"></span></span><input type="range" id="sacRange" min="30" max="100" value="85">
+          <div class="row" style="margin-top:10px"><select id="sacDur"><option value="30">30 s</option><option value="60" selected>60 s</option><option value="90">90 s</option></select><button class="primary" data-start="saccade">Start</button></div>
+        </div>
+        <div class="card ex-card">
+          <h3><span class="ico">◎</span> Peripheral span</h3>
+          <p class="muted">Fix your eyes on the centre. Three items flash for a moment. Pick what you saw <b>without moving your eyes</b>. The items move further apart as you get them right.</p>
+          <span class="lbl">Items</span>
+          <select id="periContent" style="width:100%"><option value="letters">Single letters</option><option value="pairs">Letter pairs</option><option value="words">Short words from your current text</option></select>
+          <span class="lbl">Flash time <span id="periFlashL"></span></span><input type="range" id="periFlash" min="60" max="400" step="10" value="180">
+          <div class="row" style="margin-top:10px"><select id="periRounds"><option value="15">15 rounds</option><option value="25" selected>25 rounds</option><option value="40">40 rounds</option></select><button class="primary" data-start="peri">Start</button></div>
+        </div>
+        <div class="card ex-card">
+          <h3><span class="ico">▦</span> Schulte table</h3>
+          <p class="muted">Look at the centre dot and find the numbers in order (1, 2, 3, …), using your peripheral vision as much as you can. Tap each one.</p>
+          <span class="lbl">Grid size</span>
+          <select id="schSize" style="width:100%"><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5" selected>5 × 5 (classic)</option><option value="6">6 × 6</option><option value="7">7 × 7</option></select>
+          <label class="row" style="margin:10px 0"><input type="checkbox" id="schHard"> Hard mode (found numbers don't fade)</label>
+          <div class="row"><button class="primary" data-start="schulte">Start</button><span class="muted" id="schBest"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="gymStage" hidden>
+    <canvas id="gymCanvas"></canvas>
+    <div id="periLayer" hidden><span class="pi" id="piL"></span><span class="pi" id="piC"></span><span class="pi" id="piR"></span><div id="periChoices"></div></div>
+    <div id="schulteLayer" hidden><div id="schulteGrid"></div><div id="schulteDot"></div></div>
+    <div id="gymHud"></div>
+    <button id="gymStopBtn" class="small">✕ Stop</button>
+    <div id="gymHint"></div>
+    <div class="overlay" id="gymOverlay" hidden><div class="box" id="gymOverlayBox"></div></div>
+  </div>
+</section>
+
+<!-- ================= TEXTS ================= -->
+<section class="tab" id="tab-texts">
+  <div class="scroll" style="flex:1"><div class="pad">
+    <div class="card">
+      <h3>Your library</h3>
+      <div id="libList"></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>🌐 Get text from Wikipedia</h3>
+        <p class="muted" style="margin-top:0">Random articles are good for practice because you can't guess what's coming next.</p>
+        <div class="row">
+          <select id="wikiLang"><option value="en">English</option><option value="tr">Türkçe</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="ar">العربية</option></select>
+          <button class="primary" id="wikiRandomBtn">🎲 Random article</button>
+        </div>
+        <span class="lbl">…or search for a topic</span>
+        <div class="row"><input type="text" id="wikiQ" placeholder="e.g. Chaos theory" style="flex:1"><button id="wikiSearchBtn">Fetch</button></div>
+      </div>
+      <div class="card">
+        <h3>🔗 Get text from any web page</h3>
+        <p class="muted" style="margin-top:0">Paste the article's link. Most sites block apps from reading them directly, so the page text is fetched through the free <i>r.jina.ai</i> reader service. Some pages may still fail. If that happens, copy and paste the text below.</p>
+        <div class="row"><input type="url" id="urlIn" placeholder="https://…" style="flex:1"><button class="primary" id="urlBtn">Fetch</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>✍️ Paste or upload text</h3>
+      <input type="text" id="pasteTitle" placeholder="Title" style="width:100%;margin-bottom:8px">
+      <textarea id="pasteBody" placeholder="Paste any text here…"></textarea>
+      <div class="row" style="margin-top:8px"><button class="primary" id="pasteBtn">Add to library</button><label class="row" style="gap:6px"><button class="ghost" id="fileBtn">Upload .txt</button></label><input type="file" id="fileIn" accept=".txt,.md,text/plain" hidden></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ================= PROGRESS ================= -->
+<section class="tab" id="tab-progress">
+  <div class="scroll" style="flex:1"><div class="pad" id="progressBody"></div></div>
+</section>
+</main>
+
+<dialog id="quizDlg"><div class="dlg" id="quizBody"></div></dialog>
+<dialog id="helpDlg"><div class="dlg">
+  <h2 style="margin-top:0">How to train</h2>
+  <ol style="padding-left:20px;line-height:1.6">
+    <li><b>Warm up (3–5 min) in the Eye Gym:</b> shape tracking, saccade jumps, then peripheral span or a Schulte table.</li>
+    <li><b>Read with the Pacer (10–15 min).</b> Start with <b>1 line</b> at a speed that feels slightly fast. Let the highlight pull your eyes forward and don't go back.</li>
+    <li><b>Take the comprehension check.</b> It uses fill-in-the-blank questions from what you just read. <i>Effective speed</i> = speed × comprehension, and that is the number to improve.</li>
+    <li><b>Widen gradually.</b> With auto-progress on, a score of 80% or more raises the speed by about 8%. Three good sessions in a row widen the pacer by one line (up to 5) or the flash chunk by one word. A score below 60% lowers the speed.</li>
+    <li><b>Mix the modes.</b> <i>Flash</i> mode shows several words at once in a fixed spot, which trains you to take in wider groups of words per fixation.</li>
+  </ol>
+  <p class="muted">A realistic expectation: steady practice can make you a smoother, faster reader with fewer back-skips. But comprehension usually drops well above roughly 400–500 wpm for unfamiliar material, so let the quiz score keep you honest. Training several lines at once teaches you to absorb larger chunks and skim effectively; it does not make the eye see three lines sharply at once.</p>
+  <p class="muted" style="font-size:13px">Data stays on this device (browser storage). Use Progress → Export to back it up.</p>
+  <div class="row" style="justify-content:flex-end"><button class="primary" onclick="document.getElementById('helpDlg').close()">Got it</button></div>
+</div></dialog>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   SpanReader: speed reading + eye span trainer (single-file PWA)
+   ===================================================================== */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem('sr_' + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('sr_' + k, JSON.stringify(v)); }catch(e){ toast('Storage full: could not save'); } }
+};
+function toast(msg, ms = 2600){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms); }
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+function shuffle(a){ for(let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wc = s => (s.match(/\S+/g) || []).length;
+
+/* ---------------- sample texts (original) ---------------- */
+const SAMPLES = [
+{ id:'s-eyes', title:'How your eyes actually read', body:
+`When you read, it feels as if your eyes glide smoothly along each line. They do not. Your eyes move in quick jumps called saccades, and between the jumps they stop for brief pauses called fixations. A typical fixation lasts about a quarter of a second, and almost all of the information you take in arrives during these pauses. During the jump itself, vision is largely suppressed, which is why you never notice the blur.
+
+Only a small region at the centre of your gaze, the fovea, sees fine detail. Letters a few characters away from the point you are looking at quickly become hard to identify. Skilled readers do not see whole pages at once. Instead, they make efficient fixations, skip many short and predictable words, and rarely jump backwards.
+
+Those backward jumps are called regressions. Everyone makes some, and many of them are useful, because they repair misunderstandings. But a habit of re-reading out of uncertainty slows reading without improving understanding. A moving guide, such as a finger, a pen or the highlight in this app, discourages unnecessary regressions by giving the eyes a steady rhythm to follow.
+
+Another limit is language itself. Understanding a sentence takes time, because the brain has to recognise words, connect them and build a picture of the meaning. Research suggests that when reading speed rises far above a few hundred words per minute, comprehension usually drops. That is why this trainer asks you questions after every session. The goal is not the biggest number on the screen, but the highest speed at which you still understand what you read.
+
+Training can still help. Practice with a pacer builds a smoother rhythm, peripheral exercises make you more comfortable using information beyond the exact point of fixation, and regular reading of varied material grows the vocabulary and background knowledge that make every page easier. Small, steady gains are realistic, and they add up over weeks.` },
+{ id:'s-bees', title:'How honeybees choose a new home', body:
+`In late spring a strong honeybee colony often divides. The old queen leaves with roughly half of the workers, and the swarm settles temporarily on a branch, hanging in a dense cluster. From there the colony faces a decision with life-or-death consequences: where to build its new nest before winter arrives.
+
+A few hundred experienced foragers become scouts. They fly out in every direction and inspect hollow trees, wall cavities and old boxes. A good site has a cavity of the right volume, a small entrance facing away from the wind, and dry walls high above the ground. When a scout finds a promising candidate, she returns to the cluster and performs a waggle dance whose angle and duration point other bees toward the site.
+
+The remarkable part is how the swarm avoids choosing too quickly or arguing forever. Scouts dance longer and more energetically for better sites, so excellent locations recruit more visitors. At the same time, each scout gradually loses enthusiasm and eventually stops dancing, even for a site she likes. Weak proposals fade away, while strong ones keep gaining new supporters who inspect the site independently.
+
+When enough scouts are present at one site at the same time, they sense that a threshold has been reached. They return to the swarm and begin producing a high-pitched piping signal that tells the other bees to warm their flight muscles. Within an hour the whole cloud of thousands of bees lifts off and follows the scouts to its new home.
+
+Biologists study this process because it is a clear example of collective decision making. No single bee compares all the options, yet the group reliably selects one of the best available sites. Engineers have borrowed similar ideas for robot swarms and for algorithms that must balance speed against accuracy.` },
+{ id:'s-light', title:'The lighthouse on Kestrel Point', body:
+`For thirty-one years Ada Mercer climbed the one hundred and twelve steps of the Kestrel Point lighthouse every evening before sunset. She polished the great lens, checked the clockwork that turned it, and wrote the weather into a thick leather book with a careful, upright hand.
+
+The town below had grown used to her. Fishermen waved when her window began to glow, and children dared each other to count the seconds between flashes. Nobody imagined the light would ever stop, so when a letter arrived announcing that the lamp would be automated, it felt to many people as if the sea itself had been given notice.
+
+Ada read the letter twice and then put the kettle on. The engineers came in March with crates of cables, a small grey control box and a polite young woman named Ines who asked a great many questions. Ada answered all of them. She showed Ines where the wind whistled through a cracked pane, which step creaked in damp weather, and how fog crept in from the north before any instrument noticed it.
+
+On the last night Ada did not climb the stairs. She sat on the bench at the bottom of the hill with a flask of tea and watched the light come on by itself, exactly on time. It looked the same as always, and that, she decided, was the kindest thing it could have done.
+
+A month later a parcel arrived at her cottage. Inside was the leather weather book, returned with a note from Ines. The new system, she wrote, had missed an approaching fog bank twice, and both times the harbour master had warned the boats because he remembered Ada's notes. Would she consider writing down everything else she knew? Ada found a fresh pen and began on the first page.` },
+{ id:'s-su', title:'Su döngüsü (Türkçe)', body:
+`Dünyadaki su sürekli hareket hâlindedir. Okyanuslarda, göllerde ve nehirlerde bulunan su, güneşin ısısıyla buharlaşarak atmosfere yükselir. Bitkiler de yapraklarından su buharı salarak bu sürece katkıda bulunur. Havaya karışan su buharı yükseldikçe soğur ve küçük damlacıklar hâlinde yoğunlaşarak bulutları oluşturur.
+
+Bulutlardaki damlacıklar birleşip yeterince ağırlaştığında yağmur, kar ya da dolu olarak yeryüzüne düşer. Yağışın bir kısmı toprağa sızarak yer altı sularını besler. Bir kısmı ise yüzeyde akarak derelere, nehirlere ve sonunda denizlere ulaşır. Yüksek dağlarda biriken kar, ilkbaharda eriyerek vadilere hayat verir.
+
+Su döngüsünün hızı her yerde aynı değildir. Bir su molekülü atmosferde ortalama birkaç gün kalırken, derin yer altı katmanlarında ya da kutup buzullarında binlerce yıl bekleyebilir. Bu nedenle bazı kaynakların kirlenmesi ya da tükenmesi çok uzun süre telafi edilemez.
+
+İnsan faaliyetleri de bu döngüyü etkiler. Barajlar nehirlerin akışını değiştirir, şehirlerdeki beton yüzeyler suyun toprağa sızmasını engeller ve aşırı sulama yer altı sularının seviyesini düşürür. Döngüyü anlamak, suyu daha akıllıca kullanmamıza ve gelecekteki kuraklıklara hazırlanmamıza yardımcı olur.` }
+];
+
+/* ---------------- state ---------------- */
+const DEF = { wpm:250, lines:1, chunk:1, mode:'pacer', fs:22, measure:36, font:'serif', theme:'dark', sweep:true, dim:true, auto:true, quiz:true, streak:0 };
+const S = Object.assign({}, DEF, LS.get('settings', {}));
+const saveS = () => LS.set('settings', S);
+let library = LS.get('library', null);
+if(!library || !library.length){ library = SAMPLES.map(t => ({...t, source:'built-in', added:Date.now(), words:wc(t.body)})); LS.set('library', library); }
+let curId = LS.get('cur', library[0].id);
+let positions = LS.get('pos', {});
+let history = LS.get('history', []);
+let gymLog = LS.get('gym', []);
+
+/* ---------------- theme & display ---------------- */
+const FONTS = { serif:'Georgia,"Times New Roman",serif', sans:'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', mono:'ui-monospace,Menlo,Consolas,monospace' };
+function applyDisplay(){
+  document.body.dataset.theme = S.theme;
+  const r = $('#reader');
+  document.documentElement.style.setProperty('--fs', S.fs + 'px');
+  document.documentElement.style.setProperty('--ff', FONTS[S.font]);
+  r.style.setProperty('--measure', S.measure + 'em');
+  $('#fsLbl').textContent = S.fs + 'px'; $('#mLbl').textContent = S.measure + ' em';
+  $('#optFs').value = S.fs; $('#optMeasure').value = S.measure; $('#optFont').value = S.font;
+  $('#optSweep').checked = S.sweep; $('#optDim').checked = S.dim; $('#optAuto').checked = S.auto; $('#optQuiz').checked = S.quiz;
+  $$('.themes button').forEach(b => b.classList.toggle('primary', b.dataset.theme === S.theme));
+  r.classList.toggle('dim', S.dim); $('#sweep').hidden = !S.sweep;
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--panel').trim() || '#1c1f27';
+}
+
+/* ---------------- tabs ---------------- */
+$$('nav button[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function showTab(id){
+  $$('nav button[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  $$('section.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + id));
+  if(id !== 'read') pause();
+  if(id !== 'gym') gymAbort();
+  if(id === 'texts') renderLibrary();
+  if(id === 'progress') renderProgress();
+  if(id === 'gym') updateSchBest();
+  if(id === 'read') requestAnimationFrame(() => { layoutLines(); showBand(true); });
+  $('#optsPanel').hidden = true;
+}
+$('#helpBtn').onclick = () => $('#helpDlg').showModal();
+
+/* =====================================================================
+   READER
+   ===================================================================== */
+let tokens = [], paraStart = new Set(), wordEls = [], lines = [], pos = 0;
+let playing = false, timer = null, session = null, lastTick = 0, onSet = [];
+const reader = $('#reader'), wrap = $('#readerWrap'), band = $('#band'), sweep = $('#sweep');
+
+function splitParas(body){ return body.replace(/\r/g, '').split(/\n+/).map(s => s.trim()).filter(Boolean); }
+function curText(){ return library.find(t => t.id === curId) || library[0]; }
+
+function loadCurrent(){
+  const t = curText(); if(!t) return;
+  curId = t.id; LS.set('cur', curId);
+  tokens = []; paraStart = new Set();
+  // rebuild reader DOM
+  [...reader.querySelectorAll('p')].forEach(p => p.remove());
+  wordEls = [];
+  const frag = document.createDocumentFragment();
+  splitParas(t.body).forEach(p => {
+    paraStart.add(tokens.length);
+    const pe = document.createElement('p');
+    p.split(/\s+/).filter(Boolean).forEach(w => {
+      const s = document.createElement('span'); s.className = 'w'; s.textContent = w; s.dataset.i = tokens.length;
+      tokens.push(w); wordEls.push(s); pe.appendChild(s); pe.appendChild(document.createTextNode(' '));
+    });
+    frag.appendChild(pe);
+  });
+  reader.appendChild(frag);
+  pos = clamp(positions[curId] || 0, 0, Math.max(0, tokens.length - 1));
+  if(pos >= tokens.length - 1) pos = 0;
+  session = null;
+  $('#docTitle').textContent = t.title;
+  requestAnimationFrame(() => { layoutLines(); showBand(true); updateStatus(); });
+}
+
+function layoutLines(){
+  lines = []; let cur = null, lastTop = null;
+  for(let i = 0; i < wordEls.length; i++){
+    const s = wordEls[i], t = s.offsetTop;
+    if(lastTop === null || Math.abs(t - lastTop) > 3){ cur = { start:i, end:i, top:t, h:s.offsetHeight }; lines.push(cur); lastTop = t; }
+    else cur.end = i;
+  }
+}
+function lineOf(i){ let lo = 0, hi = lines.length - 1; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(lines[m].start <= i) lo = m; else hi = m - 1; } return lo; }
+function bandRange(){
+  if(!lines.length) return null;
+  const li = lineOf(pos), last = Math.min(lines.length - 1, li + S.lines - 1);
+  return { li, last, start: lines[li].start, end: lines[last].end };
+}
+function setOn(a, b){
+  onSet.forEach(e => e.classList.remove('on')); onSet = [];
+  for(let i = a; i <= b; i++){ wordEls[i].classList.add('on'); onSet.push(wordEls[i]); }
+}
+function showBand(scroll){
+  const r = bandRange(); if(!r){ band.hidden = true; return; }
+  band.hidden = S.mode !== 'pacer';
+  const top = lines[r.li].top, bottom = lines[r.last].top + lines[r.last].h;
+  const pad = 6;
+  band.style.top = (top - pad) + 'px'; band.style.height = (bottom - top + pad * 2) + 'px';
+  setOn(r.start, r.end);
+  if(scroll){
+    const target = top - wrap.clientHeight * 0.28;
+    if(Math.abs(wrap.scrollTop - target) > 4) wrap.scrollTo({ top: Math.max(0, target), behavior: playing ? 'smooth' : 'auto' });
+  }
+  return r;
+}
+function runSweep(ms){
+  if(!S.sweep) return;
+  sweep.style.transition = 'none'; sweep.style.left = '0%';
+  void sweep.offsetWidth;
+  sweep.style.transition = `left ${ms}ms linear`; sweep.style.left = 'calc(100% - 3px)';
+}
+
+function tick(){ const n = performance.now(); if(session && playing) session.ms += n - lastTick; lastTick = n; }
+
+function play(){
+  if(!tokens.length) return;
+  if(pos >= tokens.length){ pos = 0; }
+  if(!session) session = { start: S.mode === 'pacer' ? lines[lineOf(pos)].start : pos, ms: 0, mode: S.mode, wpm: S.wpm, lines: S.lines, chunk: S.chunk };
+  if(S.mode === 'pacer') pos = lines[lineOf(pos)].start;
+  playing = true; lastTick = performance.now();
+  reader.classList.add('pacing');
+  $('#playBtn').textContent = '❚❚ Pause';
+  $('#optsPanel').hidden = true;
+  wakeLock(true);
+  S.mode === 'pacer' ? stepPacer() : stepRsvp();
+}
+function pause(){
+  if(!playing) return;
+  tick(); playing = false; clearTimeout(timer);
+  reader.classList.remove('pacing');
+  sweep.style.transition = 'none';
+  $('#playBtn').textContent = '▶ Resume';
+  wakeLock(false); updateStatus();
+}
+function stepPacer(){
+  if(!playing) return;
+  if(pos >= tokens.length){ tick(); return finishSession(); }
+  const r = showBand(true);
+  const n = r.end - r.start + 1;
+  let ms = n / S.wpm * 60000;
+  runSweep(ms);
+  timer = setTimeout(() => { pos = r.end + 1; savePos(); tick(); updateStatus(); stepPacer(); }, ms);
+}
+function orpIndex(len){ return len <= 1 ? 0 : len <= 5 ? 1 : len <= 9 ? 2 : len <= 13 ? 3 : 4; }
+function showChunk(arr){
+  const box = $('#rsvpText');
+  if(arr.length === 1){
+    const w = arr[0]; const m = w.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u);
+    const core = m ? m[2] : w; const pre = m ? m[1] : ''; const post = m ? m[3] : '';
+    const k = orpIndex(core.length);
+    box.innerHTML = `<div class="orp"><span class="l">${esc(pre + core.slice(0, k))}</span><span class="p">${esc(core.charAt(k))}</span><span class="r">${esc(core.slice(k + 1) + post)}</span></div>`;
+  } else box.textContent = arr.join(' ');
+}
+function stepRsvp(){
+  if(!playing) return;
+  if(pos >= tokens.length){ tick(); return finishSession(); }
+  let end = Math.min(tokens.length, pos + S.chunk);
+  for(let i = pos + 1; i < end; i++) if(paraStart.has(i)){ end = i; break; }
+  const chunk = tokens.slice(pos, end); showChunk(chunk);
+  const last = chunk[chunk.length - 1];
+  let mult = 1;
+  if(/[.!?…:;]["'”’)\]]*$/.test(last)) mult = 1.6; else if(/[,–—]["'”’)]*$/.test(last)) mult = 1.25;
+  if(paraStart.has(end)) mult += 0.4;
+  const ms = chunk.length * 60000 / S.wpm * 0.88 * mult;
+  timer = setTimeout(() => { pos = end; savePos(); tick(); updateStatus(); stepRsvp(); }, ms);
+}
+function rsvpPreview(){
+  if(S.mode !== 'rsvp') return;
+  const end = Math.min(tokens.length, pos + S.chunk);
+  showChunk(tokens.slice(pos, end).length ? tokens.slice(pos, end) : ['—']);
+}
+let posSaveT = 0;
+function savePos(){ positions[curId] = pos; const n = Date.now(); if(n - posSaveT > 3000){ posSaveT = n; LS.set('pos', positions); } }
+function updateStatus(){
+  const total = tokens.length || 1, p = Math.min(pos, total);
+  $('#pfill').style.width = (p / total * 100) + '%';
+  const left = Math.max(0, total - p), mins = left / S.wpm;
+  let live = '';
+  if(session && session.ms > 4000){ const wr = pos - session.start; if(wr > 0) live = ` · now ${Math.round(wr / (session.ms / 60000))} wpm`; }
+  $('#posInfo').textContent = `${p} / ${total} words · ${mins < 1 ? '<1' : Math.round(mins)} min left${live}`;
+  if(S.mode === 'rsvp'){
+    const a = Math.max(0, pos - 8), b = Math.min(tokens.length, pos + 12);
+    $('#rsvpCtx').textContent = playing ? '' : tokens.slice(a, b).join(' ');
+  }
+}
+function setMode(m){
+  pause(); S.mode = m; saveS();
+  $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('#readerWrap').hidden = m !== 'pacer'; $('#rsvpStage').hidden = m !== 'rsvp';
+  $('#spanVal').textContent = m === 'pacer' ? S.lines : S.chunk;
+  $('#spanLbl').textContent = m === 'pacer' ? (S.lines === 1 ? 'line' : 'lines') : (S.chunk === 1 ? 'word' : 'words');
+  if(m === 'pacer') requestAnimationFrame(() => { layoutLines(); showBand(true); }); else rsvpPreview();
+  updateStatus();
+}
+function refreshControls(){ $('#wpmVal').textContent = S.wpm; setModeLabels(); }
+function setModeLabels(){
+  $('#spanVal').textContent = S.mode === 'pacer' ? S.lines : S.chunk;
+  $('#spanLbl').textContent = S.mode === 'pacer' ? (S.lines === 1 ? 'line' : 'lines') : (S.chunk === 1 ? 'word' : 'words');
+}
+$$('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$('#wpmUp').onclick = () => { S.wpm = clamp(S.wpm + (S.wpm < 400 ? 10 : 25), 60, 1500); saveS(); refreshControls(); updateStatus(); };
+$('#wpmDown').onclick = () => { S.wpm = clamp(S.wpm - (S.wpm <= 400 ? 10 : 25), 60, 1500); saveS(); refreshControls(); updateStatus(); };
+$('#spanUp').onclick = () => { if(S.mode === 'pacer') S.lines = clamp(S.lines + 1, 1, 6); else S.chunk = clamp(S.chunk + 1, 1, 6); saveS(); setModeLabels(); if(S.mode === 'pacer' && !playing) showBand(false); else rsvpPreview(); };
+$('#spanDown').onclick = () => { if(S.mode === 'pacer') S.lines = clamp(S.lines - 1, 1, 6); else S.chunk = clamp(S.chunk - 1, 1, 6); saveS(); setModeLabels(); if(S.mode === 'pacer' && !playing) showBand(false); else rsvpPreview(); };
+$('#playBtn').onclick = () => playing ? pause() : play();
+$('#restartBtn').onclick = () => { pause(); pos = 0; session = null; savePos(); LS.set('pos', positions); $('#playBtn').textContent = '▶ Start'; if(S.mode === 'pacer') showBand(true); else rsvpPreview(); updateStatus(); };
+$('#finishBtn').onclick = () => { pause(); finishSession(); };
+$('#fsBtn').onclick = () => {
+  const d = document, el = d.documentElement;
+  if(d.fullscreenElement || d.webkitFullscreenElement){ (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
+  else { const f = el.requestFullscreen || el.webkitRequestFullscreen; if(f) f.call(el); else toast('Tip: use Share → "Add to Home Screen" for a full-screen app'); }
+};
+reader.addEventListener('click', e => {
+  if(playing) { pause(); return; }
+  const w = e.target.closest('.w'); if(!w) return;
+  pos = +w.dataset.i; if(lines.length) pos = lines[lineOf(pos)].start;
+  session = null; savePos(); showBand(false); updateStatus();
+  $('#playBtn').textContent = '▶ Start';
+});
+$('#rsvpStage').addEventListener('click', () => playing ? pause() : play());
+document.addEventListener('keydown', e => {
+  if(!$('#tab-read').classList.contains('active') || e.target.matches('input,textarea,select') || $('dialog[open]')) return;
+  if(e.code === 'Space'){ e.preventDefault(); playing ? pause() : play(); }
+  if(e.key === 'ArrowUp') $('#wpmUp').click();
+  if(e.key === 'ArrowDown') $('#wpmDown').click();
+});
+let rzT; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if(S.mode === 'pacer'){ layoutLines(); showBand(!playing); } if(G.running) sizeCanvas(); }, 150); });
+
+/* options panel */
+$('#optsBtn').onclick = () => { $('#optsPanel').hidden = !$('#optsPanel').hidden; };
+const relayout = () => { applyDisplay(); requestAnimationFrame(() => { layoutLines(); showBand(true); }); };
+$('#optFs').oninput = e => { S.fs = +e.target.value; saveS(); relayout(); };
+$('#optMeasure').oninput = e => { S.measure = +e.target.value; saveS(); relayout(); };
+$('#optFont').onchange = e => { S.font = e.target.value; saveS(); relayout(); };
+$$('.themes button').forEach(b => b.onclick = () => { S.theme = b.dataset.theme; saveS(); applyDisplay(); });
+$('#optSweep').onchange = e => { S.sweep = e.target.checked; saveS(); applyDisplay(); };
+$('#optDim').onchange = e => { S.dim = e.target.checked; saveS(); applyDisplay(); };
+$('#optAuto').onchange = e => { S.auto = e.target.checked; saveS(); };
+$('#optQuiz').onchange = e => { S.quiz = e.target.checked; saveS(); };
+
+/* wake lock: keep the tablet screen on while training */
+let wl = null;
+async function wakeLock(on){
+  try{
+    if(on && 'wakeLock' in navigator && !wl){ wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => wl = null); }
+    if(!on && wl){ await wl.release(); wl = null; }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if(document.hidden){ pause(); if(G.running && G.type !== 'schulte') gymAbort(); } });
+
+/* =====================================================================
+   COMPREHENSION CHECK (cloze questions generated from the passage)
+   ===================================================================== */
+const STOP = new Set(('about above after again against because been before being below between both could did does doing down during each from further have having here itself just more most other ought ours ourselves same should some such than that their theirs them themselves then there these they this those through under until very were what when where which while whom would your yours yourself yourselves into only also over once like many much made make might must never often still well without within upon even every every however another although always among around because whose shall ' +
+  've veya ama fakat ancak gibi için kadar daha çok bir birbiri bunu bunun şunu onun onlar onları bizim sizin ayrıca sonra önce ise ile hem değil olan olarak oldu olur olması olduğu bütün tüm bazı nasıl neden niçin şöyle böyle zaman artık yine hatta ancak sonunda').split(/\s+/));
+function makeQuiz(text, n = 5){
+  const flat = text.replace(/\s+/g, ' ').trim();
+  const sents = (flat.match(/[^.!?…]+[.!?…]+["'”’)\]]*|[^.!?…]+$/g) || []).map(s => s.trim());
+  const cand = sents.filter(s => { const c = s.split(' ').length; return c >= 7 && c <= 45; });
+  if(cand.length < 2) return [];
+  const vocab = [...new Set((flat.match(/\p{L}[\p{L}'’-]{4,}/gu) || []))];
+  const want = Math.min(n, cand.length), chosen = [];
+  for(let k = 0; k < want; k++){
+    const a = Math.floor(k * cand.length / want), b = Math.floor((k + 1) * cand.length / want);
+    chosen.push(cand[a + rnd(Math.max(1, b - a))]);
+  }
+  const qs = [];
+  for(const s of [...new Set(chosen)]){
+    const toks = s.split(' ');
+    const opts = [];
+    toks.forEach((t, i) => {
+      const m = t.match(/^([^\p{L}]*)(\p{L}[\p{L}'’-]*\p{L})([^\p{L}]*)$/u);
+      if(!m) return; const w = m[2];
+      if(w.length < 5 || STOP.has(w.toLocaleLowerCase())) return;
+      const cap = w[0] !== w[0].toLocaleLowerCase();
+      opts.push({ i, w, pre:m[1], post:m[3], score: w.length + (cap && i > 0 ? -4 : 0) + Math.random() * 3 });
+    });
+    if(!opts.length) continue;
+    opts.sort((x, y) => y.score - x.score);
+    const ans = opts[0];
+    const al = ans.w.toLocaleLowerCase();
+    const inSent = new Set(toks.map(t => t.replace(/[^\p{L}'’-]/gu, '').toLocaleLowerCase()));
+    let pool = vocab.filter(v => { const l = v.toLocaleLowerCase(); return l !== al && !inSent.has(l) && !STOP.has(l) && l.slice(0, 4) !== al.slice(0, 4); });
+    pool.sort((x, y) => Math.abs(x.length - ans.w.length) - Math.abs(y.length - ans.w.length));
+    pool = shuffle(pool.slice(0, 14));
+    const seen = new Set([al]), distract = [];
+    for(const v of pool){ const l = v.toLocaleLowerCase(); if(!seen.has(l)){ seen.add(l); distract.push(v); } if(distract.length === 3) break; }
+    if(distract.length < 3) continue;
+    const fix = v => { const capA = ans.w[0] !== ans.w[0].toLocaleLowerCase(); return capA ? v[0].toLocaleUpperCase() + v.slice(1) : v[0].toLocaleLowerCase() + v.slice(1); };
+    const shown = toks.map((t, i) => i === ans.i ? `${esc(ans.pre)}<span class="blank">?</span>${esc(ans.post)}` : esc(t)).join(' ');
+    qs.push({ html: shown, answer: ans.w, options: shuffle([ans.w, ...distract.map(fix)]) });
+  }
+  return qs.slice(0, n);
+}
+
+let pendingResult = null;
+function finishSession(){
+  if(!session){ toast('Press Start to begin a session first.'); return; }
+  playing = false; clearTimeout(timer); reader.classList.remove('pacing'); wakeLock(false);
+  $('#playBtn').textContent = '▶ Start';
+  const words = pos - session.start, mins = session.ms / 60000;
+  if(words < 40 || mins < 0.1){ toast('Read at least ~40 words for a measurable session.'); session = null; return; }
+  const wpm = Math.round(words / mins);
+  const passage = tokens.slice(session.start, pos).join(' ');
+  const base = { date: Date.now(), title: curText().title, mode: session.mode, target: session.wpm, wpm, words, span: session.mode === 'pacer' ? session.lines : session.chunk };
+  session = null; LS.set('pos', positions);
+  const qs = S.quiz ? makeQuiz(passage, 5) : [];
+  if(!qs.length){ recordSession({ ...base, score: null, eff: null }); showResult(base, null, qs); return; }
+  pendingResult = base; renderQuiz(qs);
+}
+function renderQuiz(qs){
+  const body = $('#quizBody');
+  body.innerHTML = `<h2 style="margin:0">Comprehension check</h2><p class="muted" style="margin:4px 0 0">Pick the word that completes each sentence from what you just read. Don't scroll back!</p>` +
+    qs.map((q, qi) => `<div class="q" data-q="${qi}"><p>${q.html}</p><div class="opts">${q.options.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`).join('') +
+    `<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="ghost" id="qSkip">Skip</button><button class="primary" id="qCheck">Check answers</button></div>`;
+  const chosen = {};
+  body.querySelectorAll('.q').forEach(qe => qe.querySelectorAll('.opts button').forEach(b => b.onclick = () => {
+    if(qe.dataset.done) return; qe.querySelectorAll('button').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); chosen[qe.dataset.q] = b.dataset.o;
+  }));
+  $('#qSkip').onclick = () => { $('#quizDlg').close(); recordSession({ ...pendingResult, score: null, eff: null }); toast('Session saved without a quiz score.'); };
+  $('#qCheck').onclick = () => {
+    if(Object.keys(chosen).length < qs.length && !confirm('Some questions are unanswered. Check anyway?')) return;
+    let right = 0;
+    body.querySelectorAll('.q').forEach(qe => {
+      qe.dataset.done = 1; const q = qs[qe.dataset.q];
+      qe.querySelectorAll('.opts button').forEach(b => {
+        if(b.dataset.o === q.answer) b.classList.add('right'); else if(b.classList.contains('sel')) b.classList.add('wrong');
+      });
+      if(chosen[qe.dataset.q] === q.answer) right++;
+    });
+    const score = right / qs.length;
+    const rec = { ...pendingResult, score, eff: Math.round(pendingResult.wpm * score) };
+    const msg = recordSession(rec);
+    $('#qCheck').remove(); $('#qSkip').remove();
+    body.insertAdjacentHTML('beforeend', resultHTML(rec, msg) + `<div class="row" style="justify-content:flex-end"><button class="primary" id="qClose">Continue</button></div>`);
+    $('#qClose').onclick = () => $('#quizDlg').close();
+    body.scrollTop = body.scrollHeight;
+  };
+  $('#quizDlg').showModal(); body.scrollTop = 0;
+}
+function resultHTML(r, msg){
+  return `<div class="result"><div><b>${r.wpm}</b><span class="muted">words/min</span></div><div><b>${r.score == null ? '–' : Math.round(r.score * 100) + '%'}</b><span class="muted">comprehension</span></div><div><b>${r.eff == null ? '–' : r.eff}</b><span class="muted">effective wpm</span></div></div>${msg ? `<p style="text-align:center">${msg}</p>` : ''}`;
+}
+function showResult(r, _, __){
+  const body = $('#quizBody');
+  body.innerHTML = `<h2 style="margin:0">Session saved</h2>${resultHTML(r, S.quiz ? 'This passage was too short to generate questions.' : '')}<div class="row" style="justify-content:flex-end"><button class="primary" onclick="document.getElementById('quizDlg').close()">OK</button></div>`;
+  $('#quizDlg').showModal();
+}
+function recordSession(rec){
+  history.push(rec); if(history.length > 500) history = history.slice(-500); LS.set('history', history);
+  let msg = '';
+  if(S.auto && rec.score != null){
+    if(rec.score >= 0.8){
+      S.wpm = clamp(Math.round(S.wpm * 1.08 / 5) * 5, 60, 1500); S.streak++;
+      msg = `Great! Speed raised to <b>${S.wpm} wpm</b>.`;
+      if(S.streak >= 3){
+        S.streak = 0;
+        if(rec.mode === 'pacer' && S.lines < 5){ S.lines++; msg += ` Pacer widened to <b>${S.lines} lines</b>. 🎯`; }
+        else if(rec.mode === 'rsvp' && S.chunk < 5){ S.chunk++; msg += ` Flash chunk widened to <b>${S.chunk} words</b>. 🎯`; }
+      } else msg += ` <span class="muted">(${3 - S.streak} more good session${3 - S.streak > 1 ? 's' : ''} to widen your span)</span>`;
+    } else if(rec.score < 0.6){
+      S.streak = 0; S.wpm = clamp(Math.round(S.wpm * 0.9 / 5) * 5, 60, 1500);
+      msg = `Comprehension was low, so the speed is reduced to <b>${S.wpm} wpm</b>. Understanding comes first.`;
+    } else { msg = 'Solid. The speed stays the same; aim for 80% next time.'; }
+    saveS(); refreshControls();
+  }
+  return msg;
+}
+
+/* =====================================================================
+   TEXT LIBRARY & FETCHING
+   ===================================================================== */
+function cleanText(s){
+  return s.replace(/\r/g, '').replace(/\[\d+\]/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+}
+function trimWords(s, max){
+  const paras = splitParas(s); let out = [], n = 0;
+  for(const p of paras){ const k = wc(p); if(n + k > max && n > 0) break; out.push(p); n += k; }
+  return out.join('\n\n');
+}
+function addText(title, body, source){
+  body = cleanText(body);
+  if(wc(body) < 40){ toast('That text is too short (need at least 40 words).'); return null; }
+  const t = { id: 't' + Date.now().toString(36) + rnd(1e4), title: (title || 'Untitled').trim().slice(0, 120), body, source: source || 'pasted', added: Date.now(), words: wc(body) };
+  library.unshift(t); LS.set('library', library);
+  return t;
+}
+function openText(id){ pause(); curId = id; LS.set('cur', id); loadCurrent(); showTab('read'); }
+function renderLibrary(){
+  const el = $('#libList');
+  if(!library.length){ el.innerHTML = '<p class="muted">No texts yet. Add one below.</p>'; return; }
+  el.innerHTML = library.map(t => {
+    const p = Math.min(100, Math.round((positions[t.id] || 0) / (t.words || 1) * 100));
+    const src = /^https?:/.test(t.source) ? `<a href="${esc(t.source)}" target="_blank" rel="noopener" class="muted">source</a> · ` : '';
+    return `<div class="lib-item ${t.id === curId ? 'current' : ''}"><div class="t"><b>${esc(t.title)}</b><span class="muted" style="font-size:13px">${src}${t.words} words · ~${Math.max(1, Math.round(t.words / S.wpm))} min at ${S.wpm} wpm${p ? ' · ' + p + '% read' : ''}</span><div class="mini"><i style="width:${p}%"></i></div></div>
+      <button class="small primary" data-open="${t.id}">Read</button><button class="small ghost" data-del="${t.id}" title="Delete">🗑</button></div>`;
+  }).join('');
+  el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openText(b.dataset.open));
+  el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    const t = library.find(x => x.id === b.dataset.del); if(!t || !confirm(`Delete "${t.title}"?`)) return;
+    library = library.filter(x => x.id !== t.id); delete positions[t.id]; LS.set('library', library); LS.set('pos', positions);
+    if(!library.length){ library = SAMPLES.map(s => ({...s, source:'built-in', added:Date.now(), words:wc(s.body)})); LS.set('library', library); }
+    if(curId === t.id){ curId = library[0].id; loadCurrent(); }
+    renderLibrary();
+  });
+}
+async function busy(btn, fn){
+  const old = btn.textContent; btn.disabled = true; btn.textContent = '…';
+  try{ await fn(); } catch(e){ toast(e.message || 'Could not fetch the text', 4000); }
+  finally{ btn.disabled = false; btn.textContent = old; }
+}
+const WIKI = (lang, q) => `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=extracts&explaintext=1&exsectionformat=plain&redirects=1&${q}`;
+function wikiPage(j){ const pages = j && j.query && j.query.pages; return pages ? Object.values(pages)[0] : null; }
+$('#wikiRandomBtn').onclick = e => busy(e.target, async () => {
+  const lang = $('#wikiLang').value;
+  for(let i = 0; i < 10; i++){
+    const r = await fetch(WIKI(lang, 'generator=random&grnnamespace=0&grnlimit=1'));
+    if(!r.ok) throw new Error('Wikipedia is not reachable right now');
+    const p = wikiPage(await r.json());
+    if(p && wc(p.extract || '') >= 250){
+      const t = addText(p.title, trimWords(p.extract, 2500), `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}`);
+      if(t){ toast(`Added: ${t.title}`); openText(t.id); } return;
+    }
+  }
+  throw new Error('Only very short articles came up. Please try again.');
+});
+$('#wikiSearchBtn').onclick = e => busy(e.target, async () => {
+  const q = $('#wikiQ').value.trim(); if(!q) throw new Error('Type a topic first');
+  const lang = $('#wikiLang').value;
+  const r = await fetch(WIKI(lang, 'generator=search&gsrlimit=1&gsrsearch=' + encodeURIComponent(q)));
+  const p = wikiPage(await r.json());
+  if(!p || !p.extract) throw new Error('No article found for that topic');
+  const t = addText(p.title, trimWords(p.extract, 3000), `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}`);
+  if(t){ toast(`Added: ${t.title}`); openText(t.id); }
+});
+$('#wikiQ').addEventListener('keydown', e => { if(e.key === 'Enter') $('#wikiSearchBtn').click(); });
+function cleanMarkdown(md){
+  let title = '';
+  const tm = md.match(/^Title:\s*(.+)$/m); if(tm) title = tm[1].trim();
+  const ci = md.indexOf('Markdown Content:'); if(ci >= 0) md = md.slice(ci + 17);
+  md = md.replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+         .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+         .replace(/<[^>]+>/g, '')
+         .replace(/^[ \t]*[-*+]\s+/gm, '')
+         .replace(/[*_`>#]+/g, '')
+         .replace(/^\s*[=\-|:]{3,}\s*$/gm, '');
+  const paras = md.split(/\n\s*\n/).map(p => p.replace(/\s*\n\s*/g, ' ').trim()).filter(p => wc(p) >= 12 && /\p{L}/u.test(p));
+  return { title, body: paras.join('\n\n') };
+}
+$('#urlBtn').onclick = e => busy(e.target, async () => {
+  let u = $('#urlIn').value.trim(); if(!u) throw new Error('Paste a link first');
+  if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  const r = await fetch('https://r.jina.ai/' + u, { headers: { 'Accept': 'text/plain' } });
+  if(!r.ok) throw new Error(`The page could not be read (error ${r.status}). Try copy-paste instead.`);
+  const { title, body } = cleanMarkdown(await r.text());
+  if(wc(body) < 60) throw new Error('Not enough readable text found on that page. Try copy-paste instead.');
+  const t = addText(title || new URL(u).hostname, trimWords(body, 4000), u);
+  if(t){ $('#urlIn').value = ''; toast(`Added: ${t.title}`); openText(t.id); }
+});
+$('#pasteBtn').onclick = () => {
+  const t = addText($('#pasteTitle').value || 'Pasted text', $('#pasteBody').value, 'pasted');
+  if(t){ $('#pasteTitle').value = ''; $('#pasteBody').value = ''; toast('Added to library'); openText(t.id); }
+};
+$('#fileBtn').onclick = () => $('#fileIn').click();
+$('#fileIn').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  const txt = await f.text(); const t = addText(f.name.replace(/\.(txt|md)$/i, ''), txt, 'file');
+  e.target.value = ''; if(t){ toast('Added to library'); openText(t.id); }
+};
+
+/* =====================================================================
+   EYE GYM
+   ===================================================================== */
+const G = { running:false, type:null, raf:0, timers:[], hits:0, miss:0, fp:0 };
+const canvas = $('#gymCanvas'), ctx = canvas.getContext('2d'), stage = $('#gymStage');
+const css = v => getComputedStyle(document.body).getPropertyValue(v).trim();
+function sizeCanvas(){
+  const r = stage.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d);
+  ctx.setTransform(d, 0, 0, d, 0, 0); G.w = r.width; G.h = r.height;
+}
+function later(fn, ms){ const h = setTimeout(fn, ms); G.timers.push(h); return h; }
+function clearGymTimers(){ G.timers.forEach(clearTimeout); G.timers = []; cancelAnimationFrame(G.raf); }
+function hud(t){ $('#gymHud').innerHTML = t; }
+function flash(ok){ stage.classList.remove('flash-ok', 'flash-bad'); void stage.offsetWidth; stage.classList.add(ok ? 'flash-ok' : 'flash-bad'); later(() => stage.classList.remove('flash-ok', 'flash-bad'), 260); }
+
+const sliderLabels = () => {
+  $('#purSpeedL').textContent = $('#purSpeed').value; $('#purRangeL').textContent = $('#purRange').value + '%';
+  $('#sacIntL').textContent = $('#sacInt').value + ' ms'; $('#sacRangeL').textContent = $('#sacRange').value + '%';
+  $('#periFlashL').textContent = $('#periFlash').value + ' ms';
+};
+['#purSpeed', '#purRange', '#sacInt', '#sacRange', '#periFlash'].forEach(id => $(id).addEventListener('input', sliderLabels));
+// remember gym settings
+const GYM_FIELDS = ['purPath', 'purSpeed', 'purRange', 'purExpand', 'purDur', 'sacPat', 'sacInt', 'sacRange', 'sacDur', 'periContent', 'periFlash', 'periRounds', 'schSize', 'schHard'];
+const gymSet = LS.get('gymSet', {});
+GYM_FIELDS.forEach(f => { const el = $('#' + f); if(gymSet[f] != null){ if(el.type === 'checkbox') el.checked = gymSet[f]; else el.value = gymSet[f]; }
+  el.addEventListener('change', () => { gymSet[f] = el.type === 'checkbox' ? el.checked : el.value; LS.set('gymSet', gymSet); if(f === 'schSize') updateSchBest(); }); });
+sliderLabels();
+
+$$('[data-start]').forEach(b => b.onclick = () => gymStart(b.dataset.start));
+$('#gymStopBtn').onclick = () => gymAbort();
+
+function gymStart(type){
+  pause();
+  Object.assign(G, { running:false, type, hits:0, miss:0, fp:0 });
+  $('#gymMenu').hidden = true; stage.hidden = false; $('#gymOverlay').hidden = true;
+  $('#periLayer').hidden = true; $('#schulteLayer').hidden = true; canvas.hidden = type === 'schulte' || type === 'peri';
+  sizeCanvas(); ctx.clearRect(0, 0, G.w, G.h); hud(''); wakeLock(true);
+  const intro = {
+    pursuit: 'Follow the shape with your eyes only. Tap anywhere when it becomes a ★',
+    saccade: 'Jump to each new target. Tap when you see a number',
+    peri: 'Keep your eyes on the centre number. Then pick what you saw on the left and right',
+    schulte: 'Keep your gaze near the centre dot. Tap 1, 2, 3… in order'
+  }[type];
+  $('#gymHint').textContent = intro;
+  countdown(intro, () => {
+    G.running = true; G.t0 = performance.now();
+    if(type === 'pursuit') startPursuit();
+    if(type === 'saccade') startSaccade();
+    if(type === 'peri') startPeri();
+    if(type === 'schulte') startSchulte();
+  });
+}
+function countdown(text, cb){
+  const ov = $('#gymOverlay'), box = $('#gymOverlayBox'); ov.hidden = false; let n = 3;
+  const draw = () => { box.innerHTML = `<p style="margin-top:0">${esc(text)}</p><div class="count">${n}</div>`; };
+  draw();
+  const step = () => { n--; if(n <= 0){ ov.hidden = true; cb(); } else { draw(); later(step, 800); } };
+  later(step, 800);
+}
+function gymAbort(){
+  clearGymTimers(); G.running = false; wakeLock(false);
+  stage.hidden = true; $('#gymMenu').hidden = false;
+}
+function gymEnd(summary, logRec){
+  clearGymTimers(); G.running = false; wakeLock(false);
+  if(logRec){ gymLog.push({ date: Date.now(), type: G.type, ...logRec }); if(gymLog.length > 400) gymLog = gymLog.slice(-400); LS.set('gym', gymLog); }
+  const ov = $('#gymOverlay'), box = $('#gymOverlayBox'); ov.hidden = false;
+  box.innerHTML = `<h2 style="margin-top:0">Done 👏</h2>${summary}<div class="row" style="justify-content:center;margin-top:14px"><button class="ghost" id="gBack">Back</button><button class="primary" id="gAgain">Again</button></div>`;
+  $('#gBack').onclick = gymAbort; $('#gAgain').onclick = () => gymStart(G.type);
+}
+
+/* --- shapes --- */
+function drawShape(type, x, y, r, color){
+  ctx.fillStyle = color; ctx.beginPath();
+  if(type === 'circle') ctx.arc(x, y, r, 0, Math.PI * 2);
+  else if(type === 'square') ctx.rect(x - r * .85, y - r * .85, r * 1.7, r * 1.7);
+  else if(type === 'triangle'){ ctx.moveTo(x, y - r); ctx.lineTo(x + r * .95, y + r * .75); ctx.lineTo(x - r * .95, y + r * .75); ctx.closePath(); }
+  else if(type === 'diamond'){ ctx.moveTo(x, y - r); ctx.lineTo(x + r * .8, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r * .8, y); ctx.closePath(); }
+  else if(type === 'star'){ for(let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r * 1.1; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); }
+  ctx.fill();
+}
+const PLAIN = ['circle', 'square', 'triangle', 'diamond'];
+
+/* --- tap handling for pursuit & saccade --- */
+canvas.addEventListener('pointerdown', () => {
+  if(!G.running || (G.type !== 'pursuit' && G.type !== 'saccade')) return;
+  if(G.special && !G.handled){ G.hits++; G.handled = true; flash(true); }
+  else { G.fp++; flash(false); }
+});
+function closeSpecialWindow(){ if(G.special && !G.handled){ G.miss++; } }
+function tapSummary(){
+  const total = G.hits + G.miss, acc = total ? Math.round(G.hits / total * 100) : 0;
+  return { html: `<div class="result"><div><b>${G.hits}/${total}</b><span class="muted">targets caught</span></div><div><b>${acc}%</b><span class="muted">attention</span></div><div><b>${G.fp}</b><span class="muted">false taps</span></div></div>`, acc };
+}
+
+/* --- smooth pursuit --- */
+function pathPoint(p, ph){
+  const a = ph * 2 * Math.PI;
+  switch(p){
+    case 'h': return [Math.sin(a), 0];
+    case 'v': return [0, Math.sin(a)];
+    case 'd1': return [Math.sin(a), Math.sin(a)];
+    case 'd2': return [Math.sin(a), -Math.sin(a)];
+    case 'circle': return [Math.cos(a), Math.sin(a)];
+    case 'inf': return [Math.sin(a), Math.sin(2 * a) * .7];
+    case 'liss': return [Math.sin(3 * a + .6), Math.sin(2 * a)];
+    case 'z': {
+      const rows = 5, seg = ph * rows, r = Math.min(rows - 1, Math.floor(seg)), f = seg - r;
+      const yr = k => -0.85 + 1.7 * k / (rows - 1);
+      if(f < 0.84) return [-1 + 2 * (f / 0.84), yr(r)];
+      const g = (f - 0.84) / 0.16, y2 = r === rows - 1 ? yr(0) : yr(r + 1);
+      return [1 - 2 * g, yr(r) + (y2 - yr(r)) * g];
+    }
+  }
+  return [0, 0];
+}
+function startPursuit(){
+  const o = { path: $('#purPath').value, speed: +$('#purSpeed').value, range: +$('#purRange').value / 100, expand: $('#purExpand').checked, dur: +$('#purDur').value };
+  const MIX = ['h', 'circle', 'd1', 'inf', 'v', 'd2', 'liss', 'z'];
+  G.special = false; G.handled = false; G.shape = 'circle'; G.next = performance.now() + 1800; G.trail = []; G.phase = 0; G.lastT = performance.now();
+  const acc = css('--acc'), acc2 = css('--acc2'), muted = css('--panel2');
+  const frame = now => {
+    if(!G.running) return;
+    const el = (now - G.t0) / 1000;
+    if(el >= o.dur){ closeSpecialWindow(); const s = tapSummary(); return gymEnd(s.html + `<p class="muted">Path: ${$('#purPath').selectedOptions[0].text}, speed ${o.speed}</p>`, { acc: s.acc, hits: G.hits, fp: G.fp, path: o.path, speed: o.speed }); }
+    const path = o.path === 'mix' ? MIX[Math.floor(el / 15) % MIX.length] : o.path;
+    let period = 15 - o.speed * 1.25; if(path === 'z') period *= 2.6; if(path === 'liss') period *= 2;
+    G.phase += (now - G.lastT) / 1000 / period; G.lastT = now;
+    const prog = el / o.dur, range = o.expand ? Math.min(o.range, 0.35) + (o.range - Math.min(o.range, 0.35)) * prog : o.range;
+    const [nx, ny] = pathPoint(path, G.phase % 1);
+    const x = G.w / 2 + nx * (G.w / 2 - 50) * range, y = G.h / 2 + ny * (G.h / 2 - 60) * range;
+    if(now >= G.next){
+      closeSpecialWindow();
+      G.special = Math.random() < 0.28; G.handled = false;
+      G.shape = G.special ? 'star' : pick(PLAIN.filter(s => s !== G.shape));
+      G.next = now + (G.special ? 1300 : 1200 + Math.random() * 1800);
+    }
+    ctx.clearRect(0, 0, G.w, G.h);
+    ctx.fillStyle = muted; ctx.beginPath(); ctx.arc(G.w / 2, G.h / 2, 3, 0, 7); ctx.fill();
+    G.trail.push([x, y]); if(G.trail.length > 18) G.trail.shift();
+    G.trail.forEach(([tx, ty], i) => { ctx.globalAlpha = i / G.trail.length * .25; drawShape('circle', tx, ty, 6, acc2); });
+    ctx.globalAlpha = 1; drawShape(G.shape, x, y, 22, G.special ? acc : acc2);
+    hud(`⏱ ${Math.ceil(o.dur - el)} s · ★ ${G.hits} · range ${Math.round(range * 100)}%`);
+    G.raf = requestAnimationFrame(frame);
+  };
+  G.raf = requestAnimationFrame(frame);
+}
+
+/* --- saccades --- */
+function startSaccade(){
+  const o = { pat: $('#sacPat').value, int: +$('#sacInt').value, range: +$('#sacRange').value / 100, dur: +$('#sacDur').value };
+  const LET = 'ABCDEFGHJKLMNPRSTUVWXYZ', DIG = '23456789';
+  let k = 0; G.special = false; G.handled = false;
+  const acc = css('--acc'), acc2 = css('--acc2'), fg = css('--bg');
+  const corners = [[-1, -1], [1, 1], [1, -1], [-1, 1]];
+  const step = () => {
+    if(!G.running) return;
+    const el = (performance.now() - G.t0) / 1000;
+    closeSpecialWindow();
+    if(el >= o.dur){ const s = tapSummary(); return gymEnd(s.html + `<p class="muted">Pattern: ${$('#sacPat').selectedOptions[0].text}, ${o.int} ms</p>`, { acc: s.acc, hits: G.hits, fp: G.fp, pat: o.pat, int: o.int }); }
+    let nx = 0, ny = 0;
+    if(o.pat === 'h'){ nx = k % 2 ? 1 : -1; }
+    else if(o.pat === 'v'){ ny = k % 2 ? 1 : -1; }
+    else if(o.pat === 'diag'){ [nx, ny] = corners[k % 4]; }
+    else if(o.pat === 'random'){ nx = Math.random() * 2 - 1; ny = Math.random() * 2 - 1; }
+    else { const rows = 5, r = Math.floor(k / 2) % rows; nx = k % 2 ? 1 : -1; ny = -0.85 + 1.7 * r / (rows - 1); }
+    k++;
+    const x = G.w / 2 + nx * (G.w / 2 - 50) * o.range, y = G.h / 2 + ny * (G.h / 2 - 60) * o.range;
+    G.special = Math.random() < 0.2; G.handled = false;
+    const g = G.special ? pick(DIG) : pick(LET);
+    ctx.clearRect(0, 0, G.w, G.h);
+    drawShape('circle', x, y, 26, G.special ? acc : acc2);
+    ctx.fillStyle = fg; ctx.font = 'bold 26px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(g, x, y + 1);
+    hud(`⏱ ${Math.ceil(o.dur - el)} s · # ${G.hits}`);
+    later(step, o.int);
+  };
+  step();
+}
+
+/* --- peripheral span --- */
+const SHORTW = ['sun', 'map', 'red', 'cat', 'box', 'sea', 'pen', 'key', 'fog', 'oak', 'jar', 'ice', 'owl', 'cup', 'bee', 'kite', 'lamp', 'moon', 'rain', 'ship', 'star', 'tree', 'wolf', 'gold', 'leaf', 'rock', 'bird', 'milk', 'door', 'wind'];
+function startPeri(){
+  const o = { content: $('#periContent').value, flash: +$('#periFlash').value, rounds: +$('#periRounds').value };
+  const L = $('#piL'), C = $('#piC'), R = $('#piR'), ch = $('#periChoices');
+  $('#periLayer').hidden = false; ch.innerHTML = '';
+  G.round = 0; G.dist = 0.22; G.maxDist = 0;
+  let words = SHORTW;
+  if(o.content === 'words'){
+    const fromText = [...new Set(tokens.map(t => t.replace(/[^\p{L}]/gu, '').toLocaleLowerCase()).filter(w => w.length >= 3 && w.length <= 6))];
+    if(fromText.length >= 20) words = fromText;
+  }
+  const LET = 'ABCDEFGHKLMNPRSTUVXZ';
+  const item = () => o.content === 'letters' ? pick(LET) : o.content === 'pairs' ? pick(LET) + pick(LET) : pick(words);
+  const place = () => { const d = G.dist * (G.w / 2 - 70); L.style.left = (G.w / 2 - d) + 'px'; R.style.left = (G.w / 2 + d) + 'px'; C.style.left = (G.w / 2) + 'px'; };
+  const round = () => {
+    if(!G.running) return;
+    if(G.round >= o.rounds){
+      const pct = Math.round(G.hits / o.rounds * 100);
+      return gymEnd(`<div class="result"><div><b>${G.hits}/${o.rounds}</b><span class="muted">correct</span></div><div><b>${Math.round(G.maxDist * 100)}%</b><span class="muted">widest correct span</span></div><div><b>${o.flash}</b><span class="muted">ms flash</span></div></div><p class="muted">Span % = distance of the side items from the centre, as a share of half the screen width.</p>`, { pct, maxDist: G.maxDist, flash: o.flash, content: o.content });
+    }
+    G.round++; ch.innerHTML = '';
+    hud(`Round ${G.round}/${o.rounds} · ✓ ${G.hits} · span ${Math.round(G.dist * 100)}%`);
+    place(); L.textContent = ''; R.textContent = ''; C.textContent = '+';
+    later(() => {
+      const a = item(), c = String(1 + rnd(9)), b = item();
+      L.textContent = a; C.textContent = c; R.textContent = b;
+      later(() => {
+        const mask = o.content === 'words' ? '####' : o.content === 'pairs' ? '##' : '#';
+        L.textContent = mask; R.textContent = mask; C.textContent = '#';
+        later(() => {
+          L.textContent = ''; R.textContent = ''; C.textContent = '';
+          const right = `${a} · ${c} · ${b}`, opts = new Set([right]);
+          let guard = 0;
+          while(opts.size < 4 && guard++ < 50){
+            const v = rnd(3); const aa = v !== 1 ? item() : a, bb = v !== 0 ? item() : b;
+            const cc = Math.random() < .3 ? String(1 + rnd(9)) : c;
+            opts.add(`${aa} · ${cc} · ${bb}`);
+          }
+          shuffle([...opts]).forEach(t => {
+            const btn = document.createElement('button'); btn.textContent = t;
+            btn.onclick = () => {
+              const ok = t === right;
+              if(ok){ G.hits++; G.maxDist = Math.max(G.maxDist, G.dist); G.dist = Math.min(1, G.dist * 1.08 + 0.01); }
+              else { G.miss++; G.dist = Math.max(0.06, G.dist * 0.9); }
+              flash(ok); [...ch.children].forEach(x => { x.disabled = true; if(x.textContent === right) x.style.background = css('--ok'); else if(x === btn) x.style.background = css('--danger'); });
+              later(round, ok ? 450 : 1100);
+            };
+            ch.appendChild(btn);
+          });
+        }, 160);
+      }, o.flash);
+    }, 650 + rnd(400));
+  };
+  round();
+}
+
+/* --- Schulte table --- */
+function updateSchBest(){
+  const n = +$('#schSize').value, best = gymLog.filter(g => g.type === 'schulte' && g.size === n && !g.hard).reduce((m, g) => Math.min(m, g.time), Infinity);
+  $('#schBest').textContent = isFinite(best) ? `Best ${n}×${n}: ${best.toFixed(1)} s` : '';
+}
+function startSchulte(){
+  const n = +$('#schSize').value, hard = $('#schHard').checked;
+  const grid = $('#schulteGrid'); $('#schulteLayer').hidden = false;
+  const size = Math.min(G.w, G.h - 70) * 0.9;
+  grid.style.width = grid.style.height = size + 'px';
+  grid.style.gridTemplateColumns = `repeat(${n},1fr)`;
+  const nums = shuffle([...Array(n * n)].map((_, i) => i + 1));
+  let next = 1, errs = 0;
+  grid.innerHTML = '';
+  nums.forEach(v => {
+    const b = document.createElement('button'); b.textContent = v;
+    b.onpointerdown = e => {
+      e.preventDefault(); if(!G.running) return;
+      if(v === next){
+        if(!hard) b.classList.add('found');
+        next++;
+        if(next > n * n){
+          const t = (performance.now() - G.t0) / 1000;
+          const prev = gymLog.filter(g => g.type === 'schulte' && g.size === n && g.hard === hard).reduce((m, g) => Math.min(m, g.time), Infinity);
+          const rec = t < prev;
+          return gymEnd(`<div class="result"><div><b>${t.toFixed(1)} s</b><span class="muted">time</span></div><div><b>${errs}</b><span class="muted">wrong taps</span></div><div><b>${isFinite(prev) ? prev.toFixed(1) + ' s' : '–'}</b><span class="muted">previous best</span></div></div>${rec ? '<p>🏆 New personal best!</p>' : ''}`, { size: n, hard, time: +t.toFixed(2), errs });
+        }
+      } else { errs++; b.classList.add('bad'); later(() => b.classList.remove('bad'), 250); }
+    };
+    grid.appendChild(b);
+  });
+  const tickHud = () => { if(!G.running) return; hud(`⏱ ${((performance.now() - G.t0) / 1000).toFixed(1)} s · find <b>${next}</b>`); G.raf = requestAnimationFrame(tickHud); };
+  tickHud();
+}
+
+/* =====================================================================
+   PROGRESS
+   ===================================================================== */
+function chartSVG(series, n){
+  const W = 640, H = 210, P = { l: 40, r: 10, t: 10, b: 24 };
+  const all = series.flatMap(s => s.data.filter(v => v != null));
+  if(!all.length) return '';
+  const max = Math.ceil(Math.max(...all) * 1.1 / 50) * 50 || 100;
+  const x = i => P.l + (n <= 1 ? 0 : i * (W - P.l - P.r) / (n - 1)), y = v => H - P.b - v / max * (H - P.t - P.b);
+  let g = '';
+  for(let k = 0; k <= 4; k++){ const v = max * k / 4; g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--panel2)"/><text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`; }
+  series.forEach(s => {
+    const pts = s.data.map((v, i) => v == null ? null : `${x(i)},${y(v)}`).filter(Boolean);
+    g += `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" points="${pts.join(' ')}"/>`;
+    s.data.forEach((v, i) => { if(v != null) g += `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${s.color}"/>`; });
+  });
+  g += `<text x="${P.l}" y="${H - 6}">older</text><text x="${W - P.r}" y="${H - 6}" text-anchor="end">latest</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Reading speed history">${g}</svg>`;
+}
+function renderProgress(){
+  const h = history, last = h.slice(-30);
+  const scored = h.filter(r => r.score != null);
+  const bestEff = scored.reduce((m, r) => Math.max(m, r.eff), 0);
+  const last5 = scored.slice(-5), avgC = last5.length ? Math.round(last5.reduce((s, r) => s + r.score, 0) / last5.length * 100) : null;
+  const words = h.reduce((s, r) => s + r.words, 0);
+  const schBest = n => { const b = gymLog.filter(g => g.type === 'schulte' && g.size === n && !g.hard).reduce((m, g) => Math.min(m, g.time), Infinity); return isFinite(b) ? b.toFixed(1) + ' s' : '–'; };
+  const periMax = gymLog.filter(g => g.type === 'peri').reduce((m, g) => Math.max(m, g.maxDist || 0), 0);
+  const gymCount = t => gymLog.filter(g => g.type === t).length;
+  const fmt = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + new Date(d).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  $('#progressBody').innerHTML = `
+    <div class="stats">
+      <div class="stat"><b>${S.wpm}</b><span>training speed (wpm)</span></div>
+      <div class="stat"><b>${S.lines} / ${S.chunk}</b><span>pacer lines / flash words</span></div>
+      <div class="stat"><b>${bestEff || '–'}</b><span>best effective wpm</span></div>
+      <div class="stat"><b>${avgC == null ? '–' : avgC + '%'}</b><span>comprehension (last 5)</span></div>
+      <div class="stat"><b>${h.length}</b><span>sessions · ${words.toLocaleString()} words</span></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Speed over the last ${last.length} sessions</h3>
+      ${last.length ? chartSVG([{ data: last.map(r => r.wpm), color: css('--acc') }, { data: last.map(r => r.eff), color: css('--acc2') }], last.length) +
+        `<div class="row muted" style="font-size:13px"><span style="color:var(--acc)">●</span> reading speed <span style="color:var(--acc2);margin-left:10px">●</span> effective speed (speed × comprehension)</div>` : '<p class="muted">No sessions yet. Read something with the Pacer and take the quiz.</p>'}
+    </div>
+    <div class="card"><h3>Eye gym</h3>
+      <div class="stats">
+        <div class="stat"><b>${schBest(5)}</b><span>Schulte 5×5 best</span></div>
+        <div class="stat"><b>${schBest(4)} / ${schBest(6)}</b><span>Schulte 4×4 / 6×6</span></div>
+        <div class="stat"><b>${periMax ? Math.round(periMax * 100) + '%' : '–'}</b><span>widest peripheral span</span></div>
+        <div class="stat"><b>${gymCount('pursuit')} / ${gymCount('saccade')}</b><span>tracking / saccade sessions</span></div>
+      </div>
+    </div>
+    <div class="card"><h3>Recent sessions</h3><div class="tablewrap"><table>
+      <tr><th>When</th><th>Text</th><th>Mode</th><th>Speed</th><th>Quiz</th><th>Effective</th><th>Words</th></tr>
+      ${h.slice(-20).reverse().map(r => `<tr><td>${fmt(r.date)}</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${esc(r.title)}</td><td>${r.mode === 'pacer' ? 'Pacer ' + r.span + 'L' : 'Flash ' + r.span + 'w'}</td><td>${r.wpm}</td><td>${r.score == null ? '–' : Math.round(r.score * 100) + '%'}</td><td>${r.eff ?? '–'}</td><td>${r.words}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">No sessions yet</td></tr>'}
+    </table></div></div>
+    <div class="card"><h3>Data</h3><p class="muted" style="margin-top:0">Everything is stored only in this browser on this device.</p>
+      <div class="row"><button id="expBtn">⬇ Export backup</button><button id="impBtn">⬆ Import backup</button><button class="ghost" id="resetBtn" style="color:var(--danger)">Reset progress</button><input type="file" id="impIn" accept=".json,application/json" hidden></div></div>`;
+  $('#expBtn').onclick = () => {
+    const data = { app: 'SpanReader', v: 1, settings: S, library, positions, history, gym: gymLog };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    a.download = `spanreader-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $('#impBtn').onclick = () => $('#impIn').click();
+  $('#impIn').onchange = async e => {
+    try{
+      const d = JSON.parse(await e.target.files[0].text()); if(d.app !== 'SpanReader') throw 0;
+      Object.assign(S, d.settings || {}); library = d.library || library; positions = d.positions || {}; history = d.history || []; gymLog = d.gym || [];
+      saveS(); LS.set('library', library); LS.set('pos', positions); LS.set('history', history); LS.set('gym', gymLog);
+      applyDisplay(); refreshControls(); loadCurrent(); renderProgress(); toast('Backup restored');
+    }catch(err){ toast('That file is not a SpanReader backup'); }
+  };
+  $('#resetBtn').onclick = () => {
+    if(!confirm('Reset all sessions, gym records and training level? (Your text library is kept.)')) return;
+    history = []; gymLog = []; LS.set('history', history); LS.set('gym', gymLog);
+    Object.assign(S, { wpm: DEF.wpm, lines: 1, chunk: 1, streak: 0 }); saveS(); refreshControls(); renderProgress(); toast('Progress reset');
+  };
+}
+
+/* =====================================================================
+   INIT
+   ===================================================================== */
+applyDisplay(); refreshControls();
+$$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
+$('#readerWrap').hidden = S.mode !== 'pacer'; $('#rsvpStage').hidden = S.mode !== 'rsvp';
+loadCurrent();
+if(S.mode === 'rsvp') setTimeout(rsvpPreview, 60);
+if(!LS.get('seenHelp', false)){ LS.set('seenHelp', true); setTimeout(() => $('#helpDlg').showModal(), 400); }
+if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.addEventListener('beforeunload', () => LS.set('pos', positions));
+</script>
+</body>
+</html>
